@@ -328,19 +328,34 @@ const ICEAGE='털매머드,동굴곰,동굴사자,코엘로돈타,메갈로케�
 const ancLen=(a,b)=>ANC.filter(d=>d.t.length>=a&&d.t.length<=b);
 const hasJong=s=>{const c=s.charCodeAt(s.length-1)-0xAC00;return c>=0&&c<=11171&&c%28>0};
 const AN=n=>{const d=DN(n);return [d.t,d.p]};
-LESSONS.push(
- {part:3,t:'짧은 이름',s:'5글자까지 · '+ancLen(1,5).length+'종 중에서',type:'word',n:6,pool:ancLen(1,5),dino:AN('털매머드')},
- {part:3,t:'빙하기 동물',s:'털매머드 동굴곰 스밀로돈',type:'word',n:6,pool:ICEAGE,dino:AN('동굴곰')},
- {part:3,t:'6글자 이름',s:ancLen(6,6).length+'종 중에서',type:'word',n:5,pool:ancLen(6,6),dino:AN('아르젠타비스')},
- {part:3,t:'긴 이름',s:'7글자 넘게 · '+ancLen(7,30).length+'종 중에서',type:'word',n:4,pool:ancLen(7,30),dino:AN('데이노테리움')},
- {part:3,t:'두 친구 이름',s:'털매머드와 동굴곰',type:'word',n:4,gen:()=>{const a=shuffle(ANC);return [0,2,4,6].map(k=>({t:a[k].t+(hasJong(a[k].t)?'과 ':'와 ')+a[k+1].t,p:a[k].p}))},dino:AN('플라티벨로돈')},
- {part:3,t:'섞어 치기',s:ANC.length+'종 모두',type:'word',n:8,pool:ANC,dino:AN('칼리코테리움')},
- {part:3,t:'세 친구 이름',s:'띄어쓰기도 해요',type:'word',n:3,gen:()=>{const a=shuffle(ANC);return [0,3,6].map(k=>({t:a[k].t+' '+a[k+1].t+' '+a[k+2].t,p:a[k].p}))},dino:AN('브론토테리움')},
- {part:3,t:'고대동물 이름 왕',s:'10마리 연달아',type:'word',n:10,pool:ANC,dino:AN('앤드류사르쿠스')}
-);
+/* 3부: 고대동물 모두 치기. 무리마다 한 마리도 빠짐없이 모두 쳐요 */
+const FIND=n=>{const d=DINOS.find(x=>x.t===n)||SEA.find(x=>x.t===n);if(!d)console.error('그림 없음',n);return d};
+const GROUPS=[
+ ['🐬 어룡','sea','차오후사우루스,우타추사우루스,그리피아,믹소사우루스,심보스폰딜루스,베사노사우루스,쇼니사우루스,치안이크티오사우루스,렙토넥테스,스테노프테리기우스,템노돈토사우루스,플라티프테리기우스,익티오사우루스,오프탈모사우루스'],
+ ['🦕 수장룡과 바다 파충류','sea','플레시오사우루스,크립토클리두스,무라에노사우루스,알베르토넥테스,엘라스모사우루스,플리오사우루스,브라카우케니우스,리오플레우로돈,크로노사우루스,펠로네우스테스,노토사우루스,플라코두스,헤노두스,타니스트로페우스'],
+ ['🐊 모사사우루스·바다악어·바다거북','sea','모사사우루스,틸로사우루스,플라테카르푸스,프로그나토돈,메트리오린쿠스,다코사우루스,데이노수쿠스,아르켈론'],
+ ['🦐 옛날 바다 생물','sea','아노말로카리스,오파비니아,할루키게니아,피카이아,마렐라,삼엽충,바다전갈,프테리고투스,암모나이트,벨렘나이트,카메로케라스'],
+ ['🦈 고대 물고기와 상어','sea','구이유,클리마티우스,프테라스피스,케이롤레피스,케팔라스피스,둔클레오스테우스,클라도셀라케,헬리코프리온,실러캔스,리드시크티스,크시팍티누스,크레톡시리나,스테타칸투스,메갈로돈'],
+ ['🐋 고대 고래와 바다새','sea','바실로사우루스,암블로세투스,리비아탄,헤스페로르니스'],
+ ['🪽 익룡','sky','디모르포돈,도리그나투스,람포린쿠스,소르데스,아누로그나투스,에우디모르포돈,다르위놉테루스,프테로닥틸루스,중가립테루스,프테로다우스트로,프테라노돈,닉토사우루스,안항구에라,투판닥틸루스,타페자라,하체고프테릭스,케찰코아틀루스'],
+ ['🦎 하늘을 날던 도마뱀','sky','코엘루로사우라부스,이카로사우루스,롱기스쿠아마,쿠에네오사우루스'],
+ ['🐸 공룡보다 먼저 산 동물','dino','아칸토스테가,익티오스테가,메가네우라,아르트로플레우라,힐로노무스,에리옵스,디플로카울루스,에다포사우루스,디메트로돈,스쿠토사우루스,트리낙소돈,시노그나투스,에리트로수쿠스,에우파르케리아,시노칸네메예리아,티키노수쿠스,히페로다페돈,포스토수쿠스'],
+ ['🦣 공룡이 사라진 뒤 고대동물','ice',ANC.filter(d=>d.t!=='암블로세투스').map(d=>d.t).join(',')]
+];
+const GSHORT={"🐬 어룡":"어룡","🦕 수장룡과 바다 파충류":"수장룡","🐊 모사사우루스·바다악어·바다거북":"모사사우루스","🦐 옛날 바다 생물":"옛날 바다 생물","🦈 고대 물고기와 상어":"물고기·상어","🐋 고대 고래와 바다새":"고래·바다새","🪽 익룡":"익룡","🦎 하늘을 날던 도마뱀":"나는 도마뱀","🐸 공룡보다 먼저 산 동물":"공룡보다 먼저","🦣 공룡이 사라진 뒤 고대동물":"고대 포유류·새"};
+GROUPS.forEach(([gname,scene,list])=>{
+  const all=list.split(',').map(FIND).filter(Boolean),k=Math.ceil(all.length/8),per=Math.ceil(all.length/k);
+  for(let c=0;c<k;c++){const pool=all.slice(c*per,(c+1)*per);
+    LESSONS.push({part:3,scene,gh:c===0?gname:'',gfirst:c===0,t:(GSHORT[gname]||gname)+(k>1?' '+(c+1):''),s:pool.length+'마리 모두 치기',type:'word',n:pool.length,pool,dino:[pool[0].t,pool[0].p]})}
+});
 LESSONS.forEach((L,i)=>{L.part=L.part||1});
 const numOf=i=>LESSONS.slice(0,i+1).filter(L=>L.part===LESSONS[i].part).length;
-LESSONS.forEach((L,i)=>{const k=String(numOf(i)).padStart(2,'0');L.eggImg=L.part===3?'ice'+k:L.part===2?'rock'+k:'egg'+k});
+let rc=0,ic=0;
+LESSONS.forEach((L,i)=>{const k=String(numOf(i)).padStart(2,'0');
+  if(L.part===3)L.eggImg=L.scene==='ice'?'ice0'+(ic++%8+1):'rock'+String(rc++%12+1).padStart(2,'0');
+  else L.eggImg=L.part===2?'rock'+k:'egg'+k});
+const ptOf=L=>L.scene?(L.scene==='ice'?3:2):L.part;
+const SBG={sea:'bg-sea.jpg',sky:'bg-dino.jpg',dino:'bg-dino.jpg',ice:'bg-ice.jpg'};
 /* 부마다 다른 말 */
 const PT={1:{ico:'🥚',born:'🐣 태어났어요!',ask:'태어난 공룡 이름을 쳐 볼까요?',cnt:'🐣 이름 불러 주기',msg:'공룡이 태어났어요!',small:'아주 작게 태어났어요',next:'다음 알 ▶',did:'태어났어요',du:'알',ds:'아직 쿨쿨',bg:'bg-dino.jpg'},
  2:{ico:'🪨',born:'🪨 나왔어요!',ask:'바위에서 나온 친구 이름을 쳐 볼까요?',cnt:'🦕 이름 불러 주기',msg:'화석 바위에서 나왔어요!',small:'아주 작게 나왔어요',next:'다음 바위 ▶',did:'나왔어요',du:'바위',ds:'아직 단단해요',bg:'bg-sea.jpg'},
@@ -387,7 +402,7 @@ function noise(d,v,when=0,fc=600,fc2,q=1.2,bus){try{const a=ac(),t=a.currentTime
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.15);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(bus||MG);src.start(t);src.stop(t+d)}catch(e){}}
 /* 글쇠 소리: 맞게 칠수록 도레미 계단처럼 올라가요. 1부 뽁, 2부 보글, 3부 땡그랑 */
 const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];
-const partNow=()=>S&&S.L?S.L.part:(data.part||1);
+const partNow=()=>S&&S.L?(S.L.scene?({sea:2,ice:3}[S.L.scene]||1):S.L.part):(data.part||1);
 const sTick=()=>{if(!data.snd)return;const f=SCALE[combo%SCALE.length];combo++;const p=partNow();
   if(p===2){tone(f*.5,.16,'sine',.5,0,f*1.4);tone(f*1.2,.08,'sine',.18,.06,f*2)}
   else if(p===3){tone(f*1.5,.35,'triangle',.32);tone(f*3,.22,'sine',.14,.01);tone(f*4.5,.12,'sine',.06,.02)}
@@ -427,24 +442,25 @@ function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.to
 const P1END=LESSONS.filter(L=>L.part===1).length-1;
 /* 2부·3부 첫 단계는 1부를 다 끝내면 바로 열려요 */
 /* 앞 단계를 끝까지 치면 열려요 (별 개수 상관없음). 2부 바다 화석·3부 고대동물 첫 단계는 처음부터 열려 있어요 */
-const unlocked=i=>data.open||i===0||!!data.best[i-1]||(LESSONS[i].part>1&&numOf(i)===1);
+const unlocked=i=>data.open||i===0||!!data.best[i-1]||(LESSONS[i].part>1&&numOf(i)===1)||!!LESSONS[i].gfirst;
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function setScene(part){
-  document.body.style.backgroundImage=`url(${BASE}${PT[part].bg})`;
+function setScene(part,scene){
+  document.body.style.backgroundImage=`url(${BASE}${scene?SBG[scene]:PT[part].bg})`;
+  if(scene){document.body.classList.toggle('sea',scene==='sea'||scene==='ice');document.body.classList.toggle('ice',scene==='ice');return}
   document.body.classList.toggle('sea',part!==1);document.body.classList.toggle('ice',part===3);
 }
 function renderHome(){
   const pt=[1,2,3].includes(data.part)?data.part:1;setScene(pt);
-  $('logo').innerHTML=(pt===3?eggMini('ice01')+'<div><h1>고대동물 타자연습</h1><p>또박또박 쳐서 얼음 속 친구를 깨워 줘요</p></div>':pt===2?eggMini('rock01')+'<div><h1>바다 화석 타자연습</h1><p>또박또박 쳐서 화석 바위를 깨 줘요</p></div>':eggMini('egg10')+'<div><h1>공룡알 타자연습</h1><p>또박또박 쳐서 공룡알을 깨워 줘요</p></div>');
-  $('ptabs').innerHTML=`<button class="pill${pt===1?' main':''}" data-p="1">🥚 1부 공룡알</button><button class="pill${pt===2?' main':''}" data-p="2">🪨 2부 바다 화석</button><button class="pill${pt===3?' main':''}" data-p="3">🧊 3부 고대동물</button>`;
-  $('tipTxt').innerHTML=pt===3?'글쇠를 맞게 칠 때마다 얼음에 금이 가요. 끝까지 치면 빙하기 고대동물이 깨어나요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.':pt===2?'글쇠를 맞게 칠 때마다 화석 바위에 금이 가요. 끝까지 치면 옛날 동물이 나와요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.':'글쇠를 맞게 칠 때마다 알에 금이 가요. 끝까지 치면 공룡이 태어나요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.';
+  $('logo').innerHTML=(pt===3?eggMini('ice01')+'<div><h1>고대동물 모두 치기</h1><p>바다·하늘·땅의 고대동물 이름을 모두 쳐 봐요</p></div>':pt===2?eggMini('rock01')+'<div><h1>바다 화석 타자연습</h1><p>또박또박 쳐서 화석 바위를 깨 줘요</p></div>':eggMini('egg10')+'<div><h1>공룡알 타자연습</h1><p>또박또박 쳐서 공룡알을 깨워 줘요</p></div>');
+  $('ptabs').innerHTML=`<button class="pill${pt===1?' main':''}" data-p="1">🥚 1부 공룡알</button><button class="pill${pt===2?' main':''}" data-p="2">🪨 2부 바다 화석</button><button class="pill${pt===3?' main':''}" data-p="3">🦴 3부 고대동물 모두</button>`;
+  $('tipTxt').innerHTML=pt===3?'무리마다 고대동물 이름을 한 마리도 빠짐없이 쳐요. 끝까지 치면 화석 바위나 얼음에서 친구가 나와요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.':pt===2?'글쇠를 맞게 칠 때마다 화석 바위에 금이 가요. 끝까지 치면 옛날 동물이 나와요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.':'글쇠를 맞게 칠 때마다 알에 금이 가요. 끝까지 치면 공룡이 태어나요!<br>정확하게 칠수록 더 크게 자라요. 블루투스 키보드도 쓸 수 있어요.';
   let nextShown=false;
-  $('grid').innerHTML=LESSONS.map((L,i)=>{if(L.part!==pt)return '';
+  $('grid').innerHTML=LESSONS.map((L,i)=>{if(L.part!==pt)return '';const gh=L.gh?`<div class="dh">${L.gh}</div>`:'';
     const b=data.best[i],ok=unlocked(i),st=b?('★'.repeat(b.stars)+'☆'.repeat(3-b.stars)):'☆☆☆';
     let cls='lc'+(ok?'':' lock');if(ok&&!b&&!nextShown){cls+=' next';nextShown=true}
     const pic=b?imgTag(L.dino[1]):eggMini(L.eggImg);
-    return `<button class="${cls}" data-i="${i}"><div class="eg" style="${ok?'':'filter:grayscale(.85) opacity(.55)'}">${pic}</div><div><div class="tt">${L.t}</div><div class="ss">${L.s}</div><div class="st">${ok?st:'🔒'}</div></div><span class="num">${numOf(i)}</span></button>`;
+    return gh+`<button class="${cls}" data-i="${i}"><div class="eg" style="${ok?'':'filter:grayscale(.85) opacity(.55)'}">${pic}</div><div><div class="tt">${L.t}</div><div class="ss">${L.s}</div><div class="st">${ok?st:'🔒'}</div></div><span class="num">${numOf(i)}</span></button>`;
   }).join('');
 }
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;data.part=+b.dataset.p;save();renderHome()});
@@ -477,7 +493,7 @@ function start(i){
   const L=LESSONS[i],items=makeItems(L),steps=[];
   items.forEach((it,ii)=>[...it.t].forEach((ch,ci)=>keysOf(ch).forEach((k,ki)=>steps.push({ii,ci,ki,k}))));
   S={li:i,L,items,steps,i:0,wrong:0,t0:0,shift:false,done:false,lastIi:-1,phase:'main'};
-  $('pTitle').textContent=numOf(i)+'. '+L.t;setScene(L.part);
+  $('pTitle').textContent=numOf(i)+'. '+L.t;setScene(L.part,L.scene);
   $('over').classList.remove('on');
   $('nestbox').classList.remove('hatch');
   $('eggSvg').innerHTML=eggSVG(L.eggImg);
@@ -490,7 +506,7 @@ const cur=()=>S.steps[Math.min(S.i,S.steps.length-1)];
 function render(newItem){
   const st=cur(),it=S.items[st.ii],L=S.L;
   const nmP=S.phase==='name';
-  $('pCnt').textContent=nmP?PT[L.part].cnt:(L.type==='jamo'||L.type==='syl')?`${Math.min(S.i+1,S.steps.length)} / ${S.steps.length}`:`${st.ii+1} / ${S.items.length}`;
+  $('pCnt').textContent=nmP?PT[ptOf(L)].cnt:(L.type==='jamo'||L.type==='syl')?`${Math.min(S.i+1,S.steps.length)} / ${S.steps.length}`:`${st.ii+1} / ${S.items.length}`;
   const kj=J[st.k]||{f:'th',c:'Space'},fc=`var(--${kj.f})`;
   if((L.type==='jamo'||L.type==='syl')&&!nmP){
     const per=L.type==='jamo'?8:6,ii=st.ii,pg=Math.floor(ii/per),from=pg*per,to=Math.min(from+per,S.items.length);
@@ -506,7 +522,7 @@ function render(newItem){
     chars.forEach((ch,ci)=>{const c=(ci<st.ci||S.done)?'done':ci===st.ci?'cur':'';w+=ch===' '?`<span class="sp ${c}">&nbsp;</span>`:`<span class="${c}">${ch}</span>`});
     w+='</div><div class="chips">';
     keysOf(chars[st.ci]).forEach((k,ki)=>{const c=(ki<st.ki||S.done)?'done':ki===st.ki?'cur':'';w+=`<div class="chip ${c}${k===' '?' sm':''}" style="${ki===st.ki?'--fc:'+fc:''}">${k===' '?'띄어쓰기':k}</div>`});
-    $('card').innerHTML=pic+`<div class="wordbox${newItem?' pop':''}">${nmP?'<div class="ask">'+PT[L.part].ask+'</div>':''}${w}</div></div>`;
+    $('card').innerHTML=pic+`<div class="wordbox${newItem?' pop':''}">${nmP?'<div class="ask">'+PT[ptOf(L)].ask+'</div>':''}${w}</div></div>`;
   }
   // 키보드
   $('kb').querySelectorAll('.key').forEach(e=>e.classList.remove('next','on'));
@@ -518,9 +534,9 @@ function render(newItem){
   }
   const lab=st.k===' '?'띄어쓰기':st.k;
   $('hint').innerHTML=S.done?'':'<span class="hb">'+(kj.shift&&!S.shift?`<b style="background:var(--${shiftSide==='ShiftLeft'?'lp':'rp'})">${FN[shiftSide==='ShiftLeft'?'lp':'rp']}</b>으로 Shift를 누른 채 `:'')+`<b style="background:${fc}">${FN[kj.f]}</b>으로 <span style="font-size:1.25em">${lab}</span>`+'</span>';
-  $('pct').textContent=nmP?PT[L.part].born:`${PT[L.part].ico} ${Math.round(S.i/S.steps.length*100)}%`;
+  $('pct').textContent=nmP?PT[ptOf(L)].born:`${PT[ptOf(L)].ico} ${Math.round(S.i/S.steps.length*100)}%`;
   // 읽어 주기
-  if(st.ii!==S.lastIi){S.lastIi=st.ii;say(nmP?PT[L.part].ask+' '+it.t:L.type==='jamo'?(JNAME[it.t]||it.t):it.t)}
+  if(st.ii!==S.lastIi){S.lastIi=st.ii;say(nmP?PT[ptOf(L)].ask+' '+it.t:L.type==='jamo'?(JNAME[it.t]||it.t):it.t)}
 }
 function press(j){
   if(!S||S.done)return;
@@ -568,7 +584,7 @@ function startName(){
 }
 function showResult(){
   const {acc,stars,kpm,sec,size,first}=S.res,i=S.li,L=S.L;
-  const canNext=i+1<LESSONS.length&&LESSONS[i+1].part===L.part&&true,sea=L.part!==1,T=PT[L.part],szn=sea?size.n.replace('공룡','친구'):size.n;
+  const canNext=i+1<LESSONS.length&&LESSONS[i+1].part===L.part&&true,sea=L.part!==1,T=PT[ptOf(L)],szn=sea?size.n.replace('공룡','친구'):size.n;
   {
     $('over').innerHTML=`<div class="rcard">
       <div class="rimg" style="height:calc(min(26vh,30vw)*${.45+size.s*.55})">${imgTag(L.dino[1])}</div>
@@ -614,12 +630,12 @@ document.addEventListener('keyup',e=>{if(e.code&&e.code.startsWith('Shift')&&S&&
 
 /* 둥지 */
 function renderDex(){
-  const card=(L,i)=>{const b=data.best[i],T=PT[L.part];
+  const card=(L,i)=>{const b=data.best[i],T=PT[ptOf(L)];
     if(!b)return `<div class="dc"><div class="im">${eggMini(L.eggImg)}</div><div class="nm">${numOf(i)}번 ${T.du}</div><span class="sz">${T.ds}</span></div>`;
     const sz=SIZES[Math.max(b.stars,1)];
     return `<div class="dc" data-n="${L.dino[0]}"><div class="im"><div style="height:${45+sz.s*55}%;display:flex;align-items:flex-end;justify-content:center">${imgTag(L.dino[1])}</div></div><div class="nm">${L.dino[0]}</div><span class="sz">${sz.n.replace(/ 공룡$/,'')}</span></div>`};
   const grp=(pt,ttl)=>`<div class="dh">${ttl}</div>`+LESSONS.map((L,i)=>L.part===pt?card(L,i):'').join('');
-  $('dg').innerHTML=grp(1,'🥚 1부 공룡알')+grp(2,'🪨 2부 바다 화석')+grp(3,'🧊 3부 고대동물');
+  $('dg').innerHTML=grp(1,'🥚 1부 공룡알')+grp(2,'🪨 2부 바다 화석')+grp(3,'🦴 3부 고대동물 모두');
 }
 $('dg').addEventListener('click',e=>{const c=e.target.closest('.dc');if(c&&c.dataset.n)say(c.dataset.n)});
 $('bDex').onclick=()=>{renderDex();show('dex')};
