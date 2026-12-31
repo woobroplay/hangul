@@ -212,6 +212,7 @@ body.ice #snow{display:block}
     <button class="ib" id="bBack">←</button>
     <div class="ttl" id="pTitle"></div>
     <div class="cnt" id="pCnt"></div>
+    <button class="ib" id="bMus">🎵</button>
     <button class="ib" id="bSay">🔊</button>
   </div>
   <div class="stage">
@@ -233,6 +234,8 @@ body.ice #snow{display:block}
   <h3>⚙️ 설정 (엄마 아빠용)</h3>
   <div class="mrow">효과음 <div class="tg" id="tSnd"></div></div>
   <div class="mrow">글자 읽어 주기 <div class="tg" id="tVoice"></div></div>
+  <div class="mrow">배경음악 <div class="tg" id="tMus"></div></div>
+  <div class="mrow">가끔 공룡·동물 소리 <div class="tg" id="tAmb"></div></div>
   <div class="mrow">모든 단계 열기 <div class="tg" id="tOpen"></div></div>
   <div class="mrow"><span>기록 지우기</span><button class="pill" id="bReset">지우기</button></div>
   <div class="small">기록은 이 태블릿 안에만 저장돼요.</div>
@@ -371,14 +374,51 @@ function setCrack(p){
 /* ---------- 저장 ---------- */
 const SK='dinoEggTaja_v1';
 let data;try{data=JSON.parse(localStorage.getItem(SK))||{}}catch(e){data={}}
-data=Object.assign({best:{},snd:true,voice:true,open:false,part:1},data);
+data=Object.assign({best:{},snd:true,voice:true,open:false,part:1,mus:true,amb:true},data);
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(data))}catch(e){}};
 
 /* ---------- 소리 ---------- */
 let AC;
-function tone(f,d,type='sine',v=.15,when=0){if(!data.snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+when,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
-const sTick=()=>{tone(1300,.04,'triangle',.12);tone(700,.05,'square',.03,.01)},sBad=()=>tone(180,.18,'sine',.12),
-sWord=()=>{tone(660,.1);tone(990,.16,'sine',.15,.09)},sHatch=()=>[392,523,659,784,1046].forEach((f,i)=>tone(f,.22,'triangle',.15,i*.11));
+let MG,MUS=null,AMB=null,combo=0;
+function ac(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();cp.threshold.value=-10;MG=AC.createGain();MG.gain.value=1;MG.connect(cp).connect(AC.destination)}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,d,type='sine',v=.3,when=0,f2,bus){try{const a=ac(),t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.9);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(bus||MG);o.start(t);o.stop(t+d+.05)}catch(e){}}
+function noise(d,v,when=0,fc=600,fc2,q=1.2,bus){try{const a=ac(),t=a.currentTime+when,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;
+  const src=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();src.buffer=b;f.type='bandpass';f.Q.value=q;f.frequency.setValueAtTime(fc,t);if(fc2)f.frequency.exponentialRampToValueAtTime(fc2,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+d*.15);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(f).connect(g).connect(bus||MG);src.start(t);src.stop(t+d)}catch(e){}}
+/* 글쇠 소리: 맞게 칠수록 도레미 계단처럼 올라가요. 1부 뽁, 2부 보글, 3부 땡그랑 */
+const SCALE=[523,587,659,784,880,1047,1175,1319,1568,1760,2093];
+const partNow=()=>S&&S.L?S.L.part:(data.part||1);
+const sTick=()=>{if(!data.snd)return;const f=SCALE[combo%SCALE.length];combo++;const p=partNow();
+  if(p===2){tone(f*.5,.16,'sine',.5,0,f*1.4);tone(f*1.2,.08,'sine',.18,.06,f*2)}
+  else if(p===3){tone(f*1.5,.35,'triangle',.32);tone(f*3,.22,'sine',.14,.01);tone(f*4.5,.12,'sine',.06,.02)}
+  else{tone(f*1.6,.09,'sine',.55,0,f*.55);tone(f,.16,'triangle',.25,.03)}};
+const sBad=()=>{combo=0;if(!data.snd)return;tone(420,.32,'triangle',.45,0,140);tone(300,.3,'sine',.3,.06,100)};
+const sWord=()=>{if(!data.snd)return;[784,988,1175,1568].forEach((f,i)=>tone(f,.22,'triangle',.4,i*.07))};
+const sHatch=()=>{if(!data.snd)return;noise(.35,.5,0,2500,800,.8);[392,523,659,784,1046,1318].forEach((f,i)=>tone(f,.3,'triangle',.4,.2+i*.1));setTimeout(()=>animalCall(partNow(),1,true),900)};
+/* 동물 소리 (소리를 직접 만들어 냄) */
+function animalCall(p,vol=1,force){if(!force&&!data.amb)return;if(!data.snd&&force)return;try{const a=ac(),t=a.currentTime;
+  if(p===2){/* 고래처럼 우우웅 */const o=a.createOscillator(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();o.type='sine';o.frequency.setValueAtTime(260,t);o.frequency.linearRampToValueAtTime(520,t+.9);o.frequency.linearRampToValueAtTime(300,t+2);
+    l.frequency.value=5;lg.gain.value=12;l.connect(lg).connect(o.frequency);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35*vol,t+.3);g.gain.exponentialRampToValueAtTime(.0001,t+2.1);o.connect(g).connect(MG);o.start(t);l.start(t);o.stop(t+2.2);l.stop(t+2.2);return}
+  if(p===3){/* 매머드 뿌우우 */const o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(380,t);o.frequency.linearRampToValueAtTime(720,t+.25);o.frequency.linearRampToValueAtTime(560,t+1.1);
+    f.type='bandpass';f.frequency.value=1300;f.Q.value=2.5;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55*vol,t+.12);g.gain.exponentialRampToValueAtTime(.0001,t+1.2);o.connect(f).connect(g).connect(MG);o.start(t);o.stop(t+1.25);return}
+  /* 공룡 크아앙 */const o=a.createOscillator(),o2=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),lg=a.createGain();
+  o.type='sawtooth';o2.type='square';o.frequency.setValueAtTime(150,t);o.frequency.linearRampToValueAtTime(110,t+.4);o.frequency.linearRampToValueAtTime(70,t+1.3);o2.frequency.setValueAtTime(75,t);o2.frequency.linearRampToValueAtTime(45,t+1.3);
+  l.frequency.value=17;lg.gain.value=14;l.connect(lg);lg.connect(o.frequency);lg.connect(o2.frequency);
+  f.type='lowpass';f.frequency.setValueAtTime(1600,t);f.frequency.exponentialRampToValueAtTime(400,t+1.3);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.7*vol,t+.15);g.gain.exponentialRampToValueAtTime(.0001,t+1.4);
+  o.connect(f);o2.connect(f);f.connect(g).connect(MG);[o,o2,l].forEach(x=>{x.start(t);x.stop(t+1.45)});noise(1.2,.35*vol,0,700,250,1)}catch(e){}}
+function ambLoop(){clearTimeout(AMB);AMB=setTimeout(()=>{if(data.amb&&AC&&!document.hidden)animalCall(partNow(),.45);ambLoop()},16000+Math.random()*18000)}
+/* 배경음악: 밝은 오음계 노래가 계속 돌아요 */
+const SONG=[[0,2,4,2],[5,4,2,0],[2,4,5,7],[5,4,2,-1],[0,2,4,7],[9,7,5,4],[2,4,2,0],[0,-1,0,-1]],PENT=[262,294,330,392,440,523,587,659,784,880],BASSN=[131,110,87,98,131,110,87,98];
+let musT=null,musBus=null,musStep=0,musNext=0;
+function musStart(){if(!data.mus||musT)return;const a=ac();if(!musBus){musBus=a.createGain();musBus.connect(MG)}musBus.gain.value=.14;musNext=a.currentTime+.1;
+  musT=setInterval(()=>{const a=ac(),beat=.32;while(musNext<a.currentTime+.6){const bar=Math.floor(musStep/4)%8,n=SONG[bar][musStep%4],p=partNow();
+     if(n>=0){const f=PENT[n]*(p===3?2:1);if(p===2)tone(f,.6,'sine',.5,musNext-a.currentTime,null,musBus);else if(p===3){tone(f,.9,'sine',.45,musNext-a.currentTime,null,musBus);tone(f*2,.5,'sine',.15,musNext-a.currentTime,null,musBus)}else tone(f,.28,'triangle',.6,musNext-a.currentTime,null,musBus)}
+     if(musStep%4===0)tone(BASSN[bar],beat*3.5,'sine',.5,musNext-a.currentTime,null,musBus);
+     musStep++;musNext+=beat}},150)}
+function musStop(){clearInterval(musT);musT=null}
+function soundOn(){ac();if(data.mus)musStart();ambLoop()}
+document.addEventListener('pointerdown',soundOn,{once:true});document.addEventListener('keydown',soundOn,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)musStop();else if(AC&&data.mus)musStart()});
 function say(t){if(!data.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u)}catch(e){}}
 
 /* ---------- 공통 ---------- */
@@ -386,7 +426,8 @@ const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 const P1END=LESSONS.filter(L=>L.part===1).length-1;
 /* 2부·3부 첫 단계는 1부를 다 끝내면 바로 열려요 */
-const unlocked=i=>data.open||i===0||((data.best[i-1]||{}).stars>=1)||(LESSONS[i].part>1&&numOf(i)===1&&((data.best[P1END]||{}).stars>=1));
+/* 앞 단계를 끝까지 치면 열려요 (별 개수 상관없음). 2부·3부 첫 단계는 1부를 다 끝내면 열려요 */
+const unlocked=i=>data.open||i===0||!!data.best[i-1]||(LESSONS[i].part>1&&numOf(i)===1&&!!data.best[P1END]);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function setScene(part){
@@ -407,7 +448,7 @@ function renderHome(){
   }).join('');
 }
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;data.part=+b.dataset.p;save();renderHome()});
-$('grid').addEventListener('click',e=>{const c=e.target.closest('.lc');if(!c)return;const i=+c.dataset.i;if(!unlocked(i)){say('앞 단계에서 별을 하나 받으면 열려요');return}start(i)});
+$('grid').addEventListener('click',e=>{const c=e.target.closest('.lc');if(!c)return;const i=+c.dataset.i;if(!unlocked(i)){say('앞 단계를 끝내면 열려요');return}start(i)});
 
 /* ---------- 키보드 ---------- */
 function buildKB(){
@@ -494,8 +535,14 @@ function press(j){
     render(newItem);
   }else if(nm){
     sBad();const cd=$('card');cd.classList.remove('shake');void cd.offsetWidth;cd.classList.add('shake');
+  }else if(J[st.k]&&J[st.k].shift&&CODE[J[st.k].c]&&CODE[J[st.k].c].b===j){
+    /* Shift만 빠뜨렸어요: 틀림으로 세지 않고 알려 줘요 */
+    if(data.snd)tone(660,.15,'sine',.35,0,880);
+    const o=$('oops');o.textContent='Shift도 같이!';o.classList.remove('show');void o.offsetWidth;o.classList.add('show');
+    ['ShiftLeft','ShiftRight'].forEach(c=>flash(c,'bad'));
+    if(!S.shiftSaid){S.shiftSaid=1;say('시프트를 누른 채로 쳐요')}
   }else{
-    S.wrong++;sBad();
+    S.wrong++;sBad();$('oops').textContent='앗!';
     const eg=$('egg');eg.classList.remove('wob','cold');void eg.getBoundingClientRect();eg.classList.add('cold');
     const o=$('oops');o.classList.remove('show');void o.offsetWidth;o.classList.add('show');
   }
@@ -521,7 +568,7 @@ function startName(){
 }
 function showResult(){
   const {acc,stars,kpm,sec,size,first}=S.res,i=S.li,L=S.L;
-  const canNext=i+1<LESSONS.length&&LESSONS[i+1].part===L.part&&(stars>=1||data.open),sea=L.part!==1,T=PT[L.part],szn=sea?size.n.replace('공룡','친구'):size.n;
+  const canNext=i+1<LESSONS.length&&LESSONS[i+1].part===L.part&&true,sea=L.part!==1,T=PT[L.part],szn=sea?size.n.replace('공룡','친구'):size.n;
   {
     $('over').innerHTML=`<div class="rcard">
       <div class="rimg" style="height:calc(min(26vh,30vw)*${.45+size.s*.55})">${imgTag(L.dino[1])}</div>
@@ -580,11 +627,13 @@ $('bDexBack').onclick=()=>{renderHome();show('home')};
 $('bBack').onclick=()=>{if(S)S.done=true;try{speechSynthesis.cancel()}catch(e){}renderHome();show('home')};
 $('bSay').onclick=()=>{data.voice=!data.voice;save();$('bSay').textContent=data.voice?'🔊':'🔇'};
 $('bSay').textContent=data.voice?'🔊':'🔇';
+$('bMus').style.opacity=data.mus?1:.45;
+$('bMus').onclick=()=>{data.mus=!data.mus;save();$('bMus').style.opacity=data.mus?1:.45;data.mus?musStart():musStop()};
 $('bFull').onclick=()=>{const d=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else (d.requestFullscreen||d.webkitRequestFullscreen||(()=>{})).call(d)};
 
 /* 설정 */
 const tg=(id,key)=>{const el=$(id);el.classList.toggle('on',!!data[key]);el.onclick=()=>{data[key]=!data[key];save();el.classList.toggle('on',!!data[key]);renderHome()}};
-$('bSet').onclick=()=>{tg('tSnd','snd');tg('tVoice','voice');tg('tOpen','open');$('mSet').classList.add('on')};
+$('bSet').onclick=()=>{tg('tSnd','snd');tg('tVoice','voice');tg('tOpen','open');tg('tMus','mus');tg('tAmb','amb');$('tMus').addEventListener('click',()=>{data.mus?musStart():musStop();$('bMus').style.opacity=data.mus?1:.45});$('mSet').classList.add('on')};
 $('bSetClose').onclick=()=>$('mSet').classList.remove('on');
 $('bReset').onclick=()=>{if(confirm('별과 둥지 기록을 모두 지울까요?')){data.best={};data.open=false;save();renderHome();$('mSet').classList.remove('on')}};
 
