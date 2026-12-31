@@ -426,8 +426,8 @@ const $=id=>document.getElementById(id);
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 const P1END=LESSONS.filter(L=>L.part===1).length-1;
 /* 2부·3부 첫 단계는 1부를 다 끝내면 바로 열려요 */
-/* 앞 단계를 끝까지 치면 열려요 (별 개수 상관없음). 3부 고대동물 첫 단계는 처음부터 열려 있어요. 2부 첫 단계는 1부를 다 끝내면 열려요 */
-const unlocked=i=>data.open||i===0||!!data.best[i-1]||(LESSONS[i].part===3&&numOf(i)===1)||(LESSONS[i].part>1&&numOf(i)===1&&!!data.best[P1END]);
+/* 앞 단계를 끝까지 치면 열려요 (별 개수 상관없음). 2부 바다 화석·3부 고대동물 첫 단계는 처음부터 열려 있어요 */
+const unlocked=i=>data.open||i===0||!!data.best[i-1]||(LESSONS[i].part>1&&numOf(i)===1);
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
 function setScene(part){
